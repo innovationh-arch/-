@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Othello</title>
+<style>
+  body {
+    font-family: sans-serif;
+    text-align: center;
+    background: #2e7d32;
+    color: white;
+  }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(8, 40px);
+    gap: 2px;
+    justify-content: center;
+    margin: 20px auto;
+  }
+  .cell {
+    width: 40px;
+    height: 40px;
+    background: #388e3c;
+    position: relative;
+    cursor: pointer;
+  }
+  .disc {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    position: absolute;
+    top: 4px;
+    left: 4px;
+  }
+  .black { background: black; }
+  .white { background: white; }
+  #status {
+    margin-top: 10px;
+    font-size: 18px;
+  }
+</style>
+</head>
+<body>
+
+<h1>🟢 オセロ 🟢</h1>
+<div id="board"></div>
+<div id="status"></div>
+
+<script>
+const SIZE = 8;
+const EMPTY = 0, BLACK = 1, WHITE = -1;
+let board = [];
+let currentPlayer = BLACK;
+
+const directions = [
+  [1,0], [-1,0], [0,1], [0,-1],
+  [1,1], [1,-1], [-1,1], [-1,-1]
+];
+
+const boardEl = document.getElementById("board");
+const statusEl = document.getElementById("status");
+
+function initBoard() {
+  board = Array.from({length: SIZE}, () => Array(SIZE).fill(EMPTY));
+  board[3][3] = WHITE;
+  board[3][4] = BLACK;
+  board[4][3] = BLACK;
+  board[4][4] = WHITE;
+  drawBoard();
+  updateStatus();
+}
+
+function drawBoard() {
+  boardEl.innerHTML = "";
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.onclick = () => placeDisc(x, y);
+
+      if (board[y][x] !== EMPTY) {
+        const disc = document.createElement("div");
+        disc.className = "disc " + (board[y][x] === BLACK ? "black" : "white");
+        cell.appendChild(disc);
+      }
+      boardEl.appendChild(cell);
+    }
+  }
+}
+
+function placeDisc(x, y) {
+  if (board[y][x] !== EMPTY) return;
+  const flips = getFlips(x, y, currentPlayer);
+  if (flips.length === 0) return;
+
+  board[y][x] = currentPlayer;
+  flips.forEach(([fx, fy]) => board[fy][fx] = currentPlayer);
+
+  currentPlayer *= -1;
+
+  if (!hasValidMove(currentPlayer)) {
+    currentPlayer *= -1;
+    if (!hasValidMove(currentPlayer)) {
+      endGame();
+      return;
+    }
+  }
+  drawBoard();
+  updateStatus();
+}
+
+function getFlips(x, y, player) {
+  let result = [];
+  for (const [dx, dy] of directions) {
+    let nx = x + dx, ny = y + dy;
+    let temp = [];
+    while (nx >= 0 && nx < SIZE && ny >= 0 && ny < SIZE && board[ny][nx] === -player) {
+      temp.push([nx, ny]);
+      nx += dx;
+      ny += dy;
+    }
+    if (nx >= 0 && nx < SIZE && ny >= 0 && ny < SIZE && board[ny][nx] === player) {
+      result = result.concat(temp);
+    }
+  }
+  return result;
+}
+
+function hasValidMove(player) {
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      if (board[y][x] === EMPTY && getFlips(x, y, player).length > 0) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function updateStatus() {
+  const blackCount = board.flat().filter(v => v === BLACK).length;
+  const whiteCount = board.flat().filter(v => v === WHITE).length;
+  statusEl.textContent =
+    `黒: ${blackCount}　白: ${whiteCount}　` +
+    (currentPlayer === BLACK ? "黒の番" : "白の番");
+}
+
+function endGame() {
+  const black = board.flat().filter(v => v === BLACK).length;
+  const white = board.flat().filter(v => v === WHITE).length;
+  let result = "引き分け";
+  if (black > white) result = "黒の勝ち！";
+  if (white > black) result = "白の勝ち！";
+  statusEl.textContent = `ゲーム終了：${result}`;
+}
+
+initBoard();
+</script>
+
+</body>
+</html>
